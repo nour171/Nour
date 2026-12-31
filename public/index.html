@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مسابقات أبو شهد</title>
+<style>
+:root{--bg:#090909;--panel:#141414;--line:#302719;--gold:#d6ad58;--muted:#a9a29a;--white:#f6f1e8}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#241b0c 0,#0b0b0b 48%,#070707 100%);color:var(--white);font-family:Tahoma,Arial,sans-serif}
+main{max-width:1100px;margin:auto;padding:28px 16px 60px}.brand{text-align:center;margin:12px 0 28px}.brand .mark{display:inline-grid;place-items:center;width:58px;height:58px;border:1px solid var(--gold);border-radius:18px;color:var(--gold);font-size:26px;margin-bottom:10px}.brand h1{margin:0;color:var(--gold);font-size:clamp(25px,5vw,38px)}.brand p{color:var(--muted);margin:9px 0}
+.panel{background:linear-gradient(145deg,#191714,#101010);border:1px solid var(--line);border-radius:18px;padding:20px;margin:16px 0;box-shadow:0 15px 45px #0008}
+h2{font-size:18px;color:var(--gold);margin:0 0 14px}.formrow{display:flex;gap:10px;flex-wrap:wrap}input{flex:1;min-width:220px;background:#090909;border:1px solid #514127;color:white;padding:15px;border-radius:12px;font-size:15px;direction:ltr;text-align:left}button{border:0;border-radius:12px;padding:14px 22px;background:linear-gradient(135deg,#f0d28d,#b88936);color:#17120a;font-weight:bold;font-size:15px;cursor:pointer}button:disabled{opacity:.55;cursor:wait}.hint,.status{color:var(--muted);font-size:13px;line-height:1.8}.status{margin-top:12px}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px}.stat{background:#0b0b0b;border:1px solid #332b1d;border-radius:14px;padding:17px}.stat small{display:block;color:var(--muted);margin-bottom:8px}.stat strong{font-size:26px;color:var(--gold)}.winners{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.winner{background:#0b0b0b;border:1px solid #49391e;border-radius:14px;padding:16px}.winner .rank{color:var(--gold);font-size:13px}.winner h3{margin:8px 0;font-size:18px}.winner p{margin:8px 0;color:#ddd;line-height:1.7;overflow-wrap:anywhere}.count{color:var(--gold);font-weight:bold}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:560px}th,td{padding:12px;border-bottom:1px solid #302719;text-align:right;vertical-align:top}th{color:var(--gold);font-size:13px}td{font-size:14px;line-height:1.6}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.secondary{background:#242018;color:var(--gold);border:1px solid #574527}.hidden{display:none}.error{color:#ff9d91}.video{color:#ddd;line-height:1.8;overflow-wrap:anywhere}.footer{text-align:center;color:#716b62;font-size:12px;margin-top:25px}
+</style></head>
+<body><main>
+<header class="brand"><div class="mark">★</div><h1>مسابقات أبو شهد</h1><p>تحليل التعليقات واكتشاف أكثر المشاركين تكرارًا</p></header>
+<section class="panel">
+<h2>تحليل فيديو فيسبوك</h2>
+<div class="formrow"><input id="videoUrl" type="url" placeholder="الصق رابط فيديو فيسبوك هنا" autocomplete="off"><button id="analyze">حلّل الفيديو</button></div>
+<div class="status" id="status">الصق رابط الفيديو واضغط «حلّل الفيديو» لبدء جلب البيانات المتاحة.</div>
+<p class="hint">يتطلب الاتصال الحقيقي إعداد خادم ورمز وصول Meta صالحًا وصلاحيات مناسبة. لا تضع كلمة مرور فيسبوك هنا.</p>
+</section>
+<section id="results" class="hidden">
+<div class="panel"><h2>معلومات الفيديو</h2><div id="videoInfo" class="video"></div></div>
+<div class="panel"><h2>ملخص التعليقات</h2><div class="stats">
+<div class="stat"><small>إجمالي التعليقات المسترجعة</small><strong id="total">0</strong></div>
+<div class="stat"><small>عدد أصحاب التعليقات</small><strong id="people">0</strong></div>
+<div class="stat"><small>نصوص تعليقات متكررة</small><strong id="repeated">0</strong></div>
+</div></div>
+<div class="panel"><h2>أعلى 3 مشاركين</h2><div id="winners" class="winners"></div><p class="hint">الترتيب حسب عدد مرات تكرار نفس نص التعليق بواسطة الشخص نفسه، وليس إجمالي تعليقاته المختلفة.</p></div>
+<div class="panel"><h2>كل التعليقات</h2><div class="actions"><button class="secondary" id="csv">تصدير CSV</button><button class="secondary" id="copy">نسخ النتائج</button></div><div class="tablewrap"><table><thead><tr><th>الاسم</th><th>نص التعليق</th><th>التكرار</th></tr></thead><tbody id="rows"></tbody></table></div></div>
+</section>
+<div class="footer">مسابقات أبو شهد · النتائج تعتمد على البيانات التي تسمح Meta بالوصول إليها</div>
+</main>
+<script>
+let currentRows=[], currentData=null;
+const $=id=>document.getElementById(id);
+function setStatus(s,err=false){$('status').textContent=s;$('status').className='status'+(err?' error':'')}
+$('analyze').addEventListener('click',async()=>{
+ const url=$('videoUrl').value.trim(); if(!url){setStatus('من فضلك الصق رابط الفيديو أولًا.',true);return}
+ $('analyze').disabled=true;$('results').classList.add('hidden');setStatus('جارٍ محاولة الوصول إلى بيانات الفيديو والتعليقات…');
+ try{
+  const r=await fetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url})});
+  const d=await r.json();if(!r.ok)throw new Error(d.error||'تعذر تحليل الرابط');
+  currentData=d;currentRows=d.ranking||[];
+  $('videoInfo').textContent=[d.video?.name||'فيديو فيسبوك',d.video?.created_time?'تاريخ النشر: '+d.video.created_time:'',d.video?.id?'معرّف الفيديو: '+d.video.id:''].filter(Boolean).join(' · ');
+  $('total').textContent=d.total_comments??d.comments.length;$('people').textContent=d.unique_people??'—';$('repeated').textContent=d.repeated_texts??'—';
+  $('winners').innerHTML='';
+  (d.top3||[]).forEach((x,i)=>{const el=document.createElement('div');el.className='winner';const rank=document.createElement('div');rank.className='rank';rank.textContent='المركز '+(i+1);const h=document.createElement('h3');h.textContent=x.name;const p=document.createElement('p');p.textContent=x.message;const c=document.createElement('div');c.className='count';c.textContent='تكرر '+x.count+' مرات';el.append(rank,h,p,c);$('winners').append(el)});
+  $('rows').innerHTML='';currentRows.forEach(x=>{const tr=document.createElement('tr');[x.name,x.message,x.count].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td)});$('rows').append(tr)});
+  $('results').classList.remove('hidden');setStatus('تم التحليل. عدد التعليقات التي أمكن استرجاعها: '+d.total_comments);
+ }catch(e){setStatus(e.message,true)}finally{$('analyze').disabled=false}
+});
+$('csv').onclick=()=>{if(!currentRows.length)return;const esc=v=>'"'+String(v??'').replaceAll('"','""')+'"';const csv='\\uFEFF'+[['الاسم','نص التعليق','عدد التكرار'],...currentRows.map(x=>[x.name,x.message,x.count])].map(r=>r.map(esc).join(',')).join('\\r\\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='نتائج-مسابقات-ابو-شهد.csv';a.click();URL.revokeObjectURL(a.href)};
+$('copy').onclick=async()=>{const s=currentRows.map((x,i)=>`${i+1}. ${x.name} — ${x.message} — ${x.count} مرات`).join('\\n');await navigator.clipboard.writeText(s);setStatus('تم نسخ النتائج.');};
+</script></body></html>
